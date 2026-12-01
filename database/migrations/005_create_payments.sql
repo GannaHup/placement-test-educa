@@ -1,0 +1,22 @@
+CREATE TABLE `payments` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `provider` enum('mock','midtrans') NOT NULL,
+  `provider_reference` varchar(50) NOT NULL,
+  `provider_transaction_id` varchar(100) DEFAULT NULL,
+  `amount` bigint unsigned NOT NULL,
+  `status` enum('pending','success','failed') NOT NULL DEFAULT 'pending',
+  `checkout_open` tinyint NOT NULL DEFAULT '1',
+  `active_order` bigint unsigned GENERATED ALWAYS AS (if((`checkout_open` = 1),`order_id`,NULL)) STORED,
+  `checkout_token` varchar(255) DEFAULT NULL,
+  `checkout_expires_at` datetime DEFAULT NULL,
+  `lease_until` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `paid_at` datetime DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `provider_reference` (`provider_reference`),
+  UNIQUE KEY `one_open_checkout` (`active_order`),
+  KEY `attempts` (`order_id`,`id`),
+  CONSTRAINT `payments_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

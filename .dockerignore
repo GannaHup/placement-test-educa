@@ -1,0 +1,12 @@
+.env
+.env.*
+.git
+.DS_Store
+/vendor
+storage
+dist
+docs
+audit
+scripts
+*.log
+preview

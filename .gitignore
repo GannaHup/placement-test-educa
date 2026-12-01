@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+/vendor/
+/storage/
+/docs/
+/audit/
+/scripts/
+.DS_Store
+/dist/
+*.log

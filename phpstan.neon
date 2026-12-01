@@ -1,0 +1,14 @@
+parameters:
+    level: 4
+    phpVersion: 70219
+    paths:
+        - app
+        - bin
+        - bootstrap
+        - config
+        - routes
+    excludePaths:
+        - app/Views
+    tmpDir: storage/cache/phpstan
+    bootstrapFiles:
+        - bootstrap/environment.php

@@ -1,0 +1,58 @@
+SET NAMES utf8mb4;
+CREATE TABLE users (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(100) NOT NULL, email VARCHAR(190) NOT NULL UNIQUE, password VARCHAR(255) NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE products (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, slug VARCHAR(64) NOT NULL UNIQUE,
+ name VARCHAR(100) NOT NULL, description VARCHAR(255) NOT NULL, price BIGINT UNSIGNED NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE orders (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL,
+ order_number VARCHAR(35) NOT NULL UNIQUE, request_key CHAR(32) NOT NULL,
+ total_amount BIGINT UNSIGNED NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE KEY once_per_form (user_id,request_key), KEY history (user_id,id),
+ FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE order_items (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, order_id BIGINT UNSIGNED NOT NULL,
+ product_id BIGINT UNSIGNED NOT NULL, quantity INT UNSIGNED NOT NULL, unit_price BIGINT UNSIGNED NOT NULL,
+ subtotal BIGINT UNSIGNED NOT NULL, UNIQUE KEY order_product (order_id,product_id),
+ FOREIGN KEY (order_id) REFERENCES orders(id), FOREIGN KEY (product_id) REFERENCES products(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE payments (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, order_id BIGINT UNSIGNED NOT NULL,
+ provider ENUM('mock','midtrans') NOT NULL, provider_reference VARCHAR(50) NOT NULL UNIQUE,
+ provider_transaction_id VARCHAR(100), amount BIGINT UNSIGNED NOT NULL,
+ status ENUM('pending','success','failed') NOT NULL DEFAULT 'pending',
+ checkout_open TINYINT NOT NULL DEFAULT 1,
+ active_order BIGINT UNSIGNED GENERATED ALWAYS AS (IF(checkout_open=1, order_id, NULL)) STORED,
+ checkout_token VARCHAR(255), checkout_expires_at DATETIME NULL, lease_until DATETIME NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ paid_at DATETIME NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ provider_checked_at DATETIME DEFAULT NULL,
+ checkout_url TEXT,
+ UNIQUE KEY one_open_checkout (active_order), KEY attempts (order_id,id),
+ FOREIGN KEY (order_id) REFERENCES orders(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE login_limits (
+ bucket CHAR(64) PRIMARY KEY, attempts INT UNSIGNED NOT NULL, started_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Baseline for fresh installations imported from this snapshot.
+CREATE TABLE schema_migrations (
+ version VARCHAR(190) PRIMARY KEY, checksum CHAR(64) NOT NULL,
+ applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+INSERT INTO schema_migrations (version, checksum) VALUES
+ ('001_create_users', '77e5c32ca4717f0c6cd70267f979c2428d78f512f9e97742de88244c76f6c9c6'),
+ ('002_create_products', '30bc4bf4bbf3655c2c02b7473481ac2799d0a558bed1bacb6b7b6557cd43fbff'),
+ ('003_create_orders', '5ba979d0840ce1f499f9f5ac4a7743adb274e7f6470feb66281d037df8107b92'),
+ ('004_create_order_items', 'fc8f563514540af14fe5136c54a2b5050c0d55c68ac8ba8c55a5555adab758f5'),
+ ('005_create_payments', '49847bbd15e4863138ced4977985131234fb3ff7616ddf52a40c9727ea0ee01a'),
+ ('006_create_login_limits', '3a0782616dd18aa36b1505426a9b94d256a119223cc8e9c9e26d86f8175292d8'),
+ ('007_add_checkout_url', '550aca4eac73e274fd6449459dbd68683713cff566f174fadd6717c709e75f6e'),
+ ('008_add_payment_provider_checks', '48fe015dbcbd6800a29d26183c2246342c6f1adccb5400bcfd7789a4e3a862f1'),
+ ('009_remove_default_account', 'f11aa98ecc022859a75c6d0bedf61ad7cd7e66c0eccb1282c0cffeaf362c6fa6');

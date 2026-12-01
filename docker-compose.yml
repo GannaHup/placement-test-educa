@@ -1,0 +1,39 @@
+name: orderly
+services:
+  db:
+    image: mysql:8.0.44
+    command: ["--default-authentication-plugin=mysql_native_password"]
+    environment:
+      MYSQL_DATABASE: orderly
+      MYSQL_USER: orderly
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:-${DB_PASSWORD:-orderly-local-only}}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-orderly-root-local-only}
+    volumes:
+      - data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -uorderly $$MYSQL_DATABASE -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+      - "127.0.0.1:${WEBHOOK_PORT:-8081}:81"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      DB_HOST: db
+      DB_NAME: orderly
+      DB_USER: orderly
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-${DB_PASSWORD:-orderly-local-only}}
+      SESSION_SECURE: ${SESSION_SECURE:-0}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_CLIENT_KEY: ${MIDTRANS_CLIENT_KEY:-}
+      MIDTRANS_SIGNATURE_SECRET_KEY: ${MIDTRANS_SIGNATURE_SECRET_KEY:-}
+      MIDTRANS_NOTIFICATION_URL: ${MIDTRANS_NOTIFICATION_URL:-}
+volumes:
+  data: {}

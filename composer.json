@@ -1,0 +1,48 @@
+{
+  "name": "orderly/assessment",
+  "description": "Order and sandbox payment management for a local technical assessment",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=7.2.19 <7.3",
+    "ext-curl": "*",
+    "ext-json": "*",
+    "ext-pdo_mysql": "*",
+    "catfan/medoo": "1.7.10",
+    "slim/slim": "3.12.5",
+    "php-di/php-di": "~6.3.0",
+    "php-di/slim-bridge": "^2.0",
+    "jenssegers/blade": "^1.4",
+    "monolog/monolog": "^2.5",
+    "vlucas/phpdotenv": "^5.6"
+  },
+  "require-dev": {
+    "phpstan/phpstan": "1.12.32"
+  },
+  "autoload": {
+    "psr-4": {
+      "Orderly\\": "app/"
+    },
+    "files": [
+      "app/Helpers/view.php"
+    ]
+  },
+  "config": {
+    "platform": {
+      "php": "7.2.19"
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "analyse": "phpstan analyse --memory-limit=512M",
+    "db:migrate": "@php bin/database.php migrate",
+    "payment:reconcile": "@php bin/reconcile-payment.php",
+    "db:status": "@php bin/database.php status",
+    "db:seed": "@php bin/database.php seed",
+    "dev": [
+      "Composer\\Config::disableProcessTimeout",
+      "@php bin/serve.php"
+    ],
+    "package": "python3 bin/package.py"
+  }
+}
